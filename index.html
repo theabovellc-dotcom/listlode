@@ -1,218 +1,314 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<title>Pineville Ops</title>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#1f2937">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Ops">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" href="icon-192.png">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ListLode — Turn supplier price lists into Amazon winners</title>
+<meta name="description" content="Upload any wholesale price list. ListLode matches every UPC to Amazon, pulls live prices and real fees, and returns the products worth selling. $19.99/month, unlimited scans.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{margin:0;font:16px/1.4 -apple-system,Segoe UI,Roboto,sans-serif;background:#f3f4f6;color:#111}
-header{position:sticky;top:0;background:#1f2937;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 14px 12px;display:flex;align-items:center;gap:10px;z-index:5}
-header b{flex:1;font-size:17px}header button{background:#374151;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:15px}
-#note{display:none;margin:10px;padding:10px 12px;border-radius:8px;background:#dcfce7;color:#14532d}#note.bad{background:#fee2e2;color:#7f1d1d}
-h3{margin:16px 14px 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#6b7280}
-.card{background:#fff;margin:8px 10px;padding:12px;border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.who{font-weight:600}.sub{color:#374151;font-size:14px;margin-top:2px}
-.chip{font-size:12px;padding:2px 8px;border-radius:999px;background:#e5e7eb;white-space:nowrap}.chip.warn{background:#fef3c7;color:#78350f}.chip.bad{background:#fee2e2;color:#7f1d1d}
-.muted{color:#6b7280;font-size:13px}.msg{background:#fff;margin:8px 10px;padding:10px 12px;border-radius:10px}.msg.mine{background:#eff6ff}
-.msg .h{font-size:13px;color:#6b7280;margin-bottom:4px}.msg .b{white-space:pre-wrap;word-wrap:break-word;font-size:15px}
-pre{white-space:pre-wrap;word-wrap:break-word;font:13px/1.35 ui-monospace,Menlo,monospace;margin:0}
-textarea{width:100%;min-height:170px;font:16px/1.4 inherit;padding:10px;border:1px solid #d1d5db;border-radius:10px}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.btns button{flex:1 1 45%;padding:13px 10px;border:0;border-radius:10px;font-size:16px;background:#e5e7eb;color:#111}
-.btns button.p{background:#2563eb;color:#fff}.btns button.g{background:#15803d;color:#fff}.btns button.w{background:#b45309;color:#fff}
-nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#fff;border-top:1px solid #e5e7eb;padding-bottom:env(safe-area-inset-bottom);z-index:6}
-nav button{flex:1;border:0;background:#fff;padding:12px 6px;font-size:15px;color:#6b7280}nav button.on{color:#2563eb;font-weight:600;box-shadow:inset 0 2px 0 #2563eb}
-#main{padding-bottom:70px}.res{margin-top:8px;padding:8px 10px;border-radius:8px;font-size:14px;background:#f3f4f6}.res.ok{background:#dcfce7;color:#14532d}.res.bad{background:#fee2e2;color:#7f1d1d}.res.run{background:#fef3c7;color:#78350f}.btns button.d{background:#fff;border:1px solid #d1d5db;color:#7f1d1d}
-button:disabled{opacity:.5}#copybox{display:none;width:100%;min-height:120px;margin-top:8px;font-size:13px}
-</style></head><body>
-<header><button id="back" style="display:none">Back</button><b id="title">Pineville Ops</b><button id="refresh">Refresh</button></header>
-<div id="note"></div><div id="main"><p class="muted" style="padding:16px">Loading...</p></div>
-<nav id="nav"><button id="tabM" class="on">Messages</button><button id="tabO">Orders</button></nav>
-<script>
-var CFG = null, S = null, CUR = null, NL = String.fromCharCode(10);
-try { CFG = JSON.parse(localStorage.getItem('pvops') || 'null'); } catch (e) { CFG = null; }
-// The phone link from Pineville Desk (Settings) holds the script's address and the key. It is pasted here once and kept
-// on this phone only; nothing about it is in the app's own files.
-function setup(msg) {
-  CUR = null; $('back').style.display = 'none'; $('refresh').style.display = 'none'; $('nav').style.display = 'none'; $('title').textContent = 'Pineville Ops';
-  $('main').innerHTML = '<div class="card"><b>Connect this phone</b><p class="muted">On the laptop: Pineville Ops, Desk, Settings, Copy the phone link. Send it to yourself, then paste it here. You only do this once.</p>' +
-    '<textarea id="link" style="min-height:110px" placeholder="https://script.google.com/macros/s/.../exec?k=..."></textarea><div class="btns"><button id="save" class="p">Connect</button></div></div>';
-  if (msg) note(msg, true);
-  $('save').onclick = function () {
-    var v = $('link').value.trim(), m = /^(https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec)\?(?:.*&)?k=([A-Za-z0-9_-]+)/.exec(v);
-    if (!m) { note('That does not look like the phone link. It starts with https://script.google.com/macros/s/ and ends with ?k= and a long code.', true); return; }
-    CFG = {url: m[1], k: m[2]};
-    try { localStorage.setItem('pvops', JSON.stringify(CFG)); } catch (e) {}
-    $('refresh').style.display = ''; $('nav').style.display = ''; load();
-  };
-}
-function $(id) { return document.getElementById(id); }
-function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-function note(msg, bad) { var n = $('note'); n.textContent = msg; n.className = bad ? 'bad' : ''; n.style.display = 'block'; clearTimeout(note.t); note.t = setTimeout(function () { n.style.display = 'none'; }, bad ? 12000 : 5000); }
-function call(action, p, ok, fail) {
-  // a plain-text POST: no sign-in, no cookies, so the phone's own Google accounts never come into it
-  fetch(CFG.url, {method: 'POST', body: JSON.stringify({key: CFG.k, action: 'ph', op: action, p: p || {}}), redirect: 'follow', credentials: 'omit'})
-    .then(function (r) { return r.text(); })
-    .then(function (t) {
-      var j; try { j = JSON.parse(t); } catch (e) { throw new Error('The Google script did not answer as expected. Has the newest script been deployed (Deploy, Manage deployments, New version)?'); }
-      if (!j.ok) throw new Error(String(j.error || 'refused').replace(/^Error: /, ''));
-      ok(j.data);
-    })
-    .catch(function (e) {
-      var m = (e && e.message) || String(e);
-      if (/wrong key/.test(m)) { try { localStorage.removeItem('pvops'); } catch (x) {} CFG = null; setup('That link was not accepted. Copy the phone link from Desk again.'); return; }
-      if (/unknown action/.test(m)) m = 'The Google script is an older version. Copy the script from Desk again and deploy it as a new version.';
-      note(/Failed to fetch|NetworkError|Load failed/i.test(m) ? 'No connection to Google. Check the phone has internet and try Refresh.' : m, true);
-      if (fail) fail(e);
-    });
-}
-function when(ms) { return new Date(ms).toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'}); }
-function sub(s) { return String(s || '').replace(/^(re|fwd?):\s*/i, ''); }
-function left(r) {
-  if (r.channel !== 'amazon') return '';
-  var ms = 24 * 3600000 - (Date.now() - r.firstAt);
-  if (ms <= 0) return '<span class="chip bad">over 24 h</span>';
-  var h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
-  return '<span class="chip' + (ms < 3 * 3600000 ? ' warn' : '') + '">' + h + ' h ' + m + ' m left</span>';
-}
-var TAB = 'M', O = null, ARM = 0, OT = null;
-function load(quiet) {
-  if (TAB === 'O') { loadOrders(quiet); return; }
-  if (!quiet) $('main').innerHTML = '<p class="muted" style="padding:16px">Loading...</p>';
-  call('queue', {}, function (s) { S = s; if (!CUR && TAB === 'M') list(); });
-}
-function tab(t) {
-  TAB = t; CUR = null; ARM = 0; clearTimeout(OT);
-  $('tabM').className = t === 'M' ? 'on' : ''; $('tabO').className = t === 'O' ? 'on' : '';
-  $('back').style.display = 'none'; $('title').textContent = t === 'O' ? 'Pineville Ops · Orders' : 'Pineville Ops · Messages';
-  load();
-}
-// ---- Orders: what is waiting to be placed on the laptop. A tap here is carried to the laptop, which places the order
-// exactly as its own Submit button would. Nothing is placed from the phone itself.
-function loadOrders(quiet) {
-  if (!quiet) $('main').innerHTML = '<p class="muted" style="padding:16px">Loading...</p>';
-  call('orders', {}, function (o) { O = o; if (TAB === 'O') orders(); });
-}
-function money(v, r) { return v == null || v === '' ? '' : (r === 'UK' ? '£' : '$') + Number(v).toFixed(2); }
-function cmdFor(line, type) { var c = null; (O.cmds || []).forEach(function (x) { if (x.type === (type || 'submit') && x.line === line) c = x; }); return c; }
-function live(c) { return c && (c.status === 'waiting' || c.status === 'taken' || c.status === 'running') && O.now - c.at < 900000; }
-function resHtml(c) {
-  if (!c) return '';
-  if (c.status === 'done') return '<div class="res ok">' + esc(c.msg || 'Placed.') + '</div>';
-  if (c.status === 'failed' || c.status === 'expired') return '<div class="res bad">' + esc(c.msg || 'Not placed.') + '</div>';
-  if (!live(c)) return '<div class="res bad">No answer from the laptop. Check there before trying again.</div>';
-  return '<div class="res run">' + (c.status === 'running' ? 'The laptop is placing it now...' : 'Sent to the laptop, waiting for it to start...') + '</div>';
-}
-function orders() {
-  $('back').style.display = 'none'; $('title').textContent = 'Pineville Ops · Orders';
-  var up = O.seenAgo >= 0 && O.seenAgo < 150000, h = '';
-  h += '<div class="card"><div class="row"><span class="who">Laptop</span><span class="chip' + (up ? '' : ' bad') + '">' + (O.seenAgo < 0 ? 'never checked in' : up ? 'on, checked in ' + Math.round(O.seenAgo / 1000) + ' s ago' : 'not answering (' + Math.round(O.seenAgo / 60000) + ' min)') + '</span></div>' +
-       (up ? '' : '<div class="muted" style="margin-top:6px">Orders can only be placed while the laptop is on with Pineville Ops open. This list is what it last reported.</div>');
-  var pc = cmdFor(0, 'pull');
-  h += '<div class="btns"><button id="pull"' + (up && !live(pc) ? '' : ' disabled') + '>Check for new orders</button></div>' + (pc && O.now - pc.at < 1800000 ? resHtml(pc) : '') + '</div>';
-  var can = O.lines.filter(function (l) { return l.can; }), rest = O.lines.filter(function (l) { return !l.can; });
-  h += '<h3>Ready to place (' + can.length + ')</h3>';
-  if (!can.length) h += '<div class="card muted">Nothing waiting that can be placed from here.</div>';
-  function card(l) {
-    var c = cmdFor(l.i), busy = live(c), armed = ARM === l.i;
-    return '<div class="card"><div class="row"><span class="who">' + esc(l.v || 'No vendor') + '</span><span class="chip">' + esc(l.ch || '') + (l.r === 'UK' ? ' UK' : '') + '</span></div>' +
-      '<div class="sub">' + esc(l.q) + ' × ' + esc(l.s) + ' · ' + esc(l.t) + '</div>' +
-      '<div class="muted">' + esc(l.n) + (l.c ? ', ' + esc(l.c) : '') + ' · sold ' + esc(money(l.p, l.r)) + '</div>' +
-      (l.can ? (busy ? '' : '<div class="btns"><button class="' + (armed ? 'w' : 'g') + '" data-go="' + l.i + '"' + (up ? '' : ' disabled') + '>' + (armed ? 'Tap again to place this order' : 'Submit to ' + esc(l.v)) + '</button></div>') : '<div class="muted" style="margin-top:6px">' + esc(l.why || 'Needs the laptop.') + '</div>') +
-      resHtml(c) + '</div>';
+  :root{
+    --ink:#1a1d21;
+    --paper:#fafaf7;
+    --gold:#c79a2a;
+    --gold-soft:#f6edd7;
+    --green:#1f6f4a;
+    --dim:#8a8f94;
+    --rule:#e3e1da;
+    --maxw:1060px;
   }
-  can.forEach(function (l) { h += card(l); });
-  if (rest.length) { h += '<h3>Needs the laptop (' + rest.length + ')</h3>'; rest.forEach(function (l) { h += card(l); }); }
-  if (O.more) h += '<p class="muted" style="padding:0 14px">' + O.more + ' more not shown.</p>';
-  var shown = {}; O.lines.forEach(function (l) { shown[l.i] = 1; });
-  var done = (O.cmds || []).filter(function (c) { return c.type === 'submit' && !shown[c.line] && O.now - c.at < 43200000; }).reverse();
-  if (done.length) { h += '<h3>Earlier from this phone</h3>'; done.forEach(function (c) { h += '<div class="card"><div class="sub">' + esc(c.label || ('Order line ' + c.line)) + '</div>' + resHtml(c) + '</div>'; }); }
-  h += '<p class="muted" style="padding:6px 14px 30px">The laptop places each order the same way its Submit button does, one at a time. An order it could not finish is never retried by itself.</p>';
-  $('main').innerHTML = h;
-  if ($('pull')) $('pull').onclick = function () { $('pull').disabled = true; call('order', {type: 'pull'}, function () { note('Asked the laptop to check for new orders.'); loadOrders(true); }, function () { loadOrders(true); }); };
-  Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) {
-    b.onclick = function () {
-      var id = +b.getAttribute('data-go');
-      if (ARM !== id) { ARM = id; orders(); setTimeout(function () { if (ARM === id) { ARM = 0; if (TAB === 'O') orders(); } }, 6000); return; }
-      ARM = 0; b.disabled = true;
-      var l = O.lines.filter(function (x) { return x.i === id; })[0] || {};
-      call('order', {type: 'submit', line: id, label: (l.v || '') + ': ' + (l.q || 1) + ' × ' + (l.s || '') + ' for ' + (l.n || '')}, function () { note('Sent to the laptop.'); loadOrders(true); }, function () { loadOrders(true); });
-    };
-  });
-  clearTimeout(OT);
-  if ((O.cmds || []).some(live)) OT = setTimeout(function () { if (TAB === 'O') loadOrders(true); }, 6000);
-}
-function list() {
-  CUR = null; $('back').style.display = 'none'; $('title').textContent = 'Pineville Ops · Messages';
-  var h = '<h3>Waiting for a reply (' + S.queue.length + ')</h3>';
-  if (!S.queue.length) h += '<div class="card muted">Nothing waiting.</div>';
-  S.queue.forEach(function (r, i) {
-    h += '<div class="card" data-i="' + i + '"><div class="row"><span class="who">' + esc(r.name) + '</span>' + left(r) + '</div><div class="sub">' + esc(sub(r.subject)) + '</div>' +
-         '<div class="muted">' + esc(when(r.at)) + (r.also.length ? ' · +' + r.also.length + ' more thread' + (r.also.length > 1 ? 's' : '') + ' from this buyer' : '') + (r.channel !== 'amazon' ? ' · web form' : '') + '</div></div>';
-  });
-  h += '<h3>Scheduled (' + S.scheduled.length + ')</h3>';
-  if (!S.scheduled.length) h += '<div class="card muted">Nothing scheduled.</div>';
-  S.scheduled.forEach(function (q) {
-    h += '<div class="card"><div class="row"><span class="who">' + esc(q.name) + '</span><span class="chip">sends ' + esc(when(q.sendAt)) + '</span></div><div class="sub">' + esc(sub(q.subject)) + '</div>' +
-         (q.body ? '<div class="muted" style="margin-top:6px;white-space:pre-wrap">' + esc(q.body.slice(0, 220)) + (q.body.length > 220 ? '...' : '') + '</div>' : '') +
-         '<div class="btns"><button class="d" data-cancel="' + esc(q.id) + '">Cancel this reply</button></div></div>';
-  });
-  h += '<p class="muted" style="padding:6px 14px 30px">Amazon and web-form messages in ' + esc(S.me) + '. Reverb and other e-mail stay in the laptop Desk. <a href="#" id="forget">Disconnect this phone</a></p>';
-  $('main').innerHTML = h;
-  $('forget').onclick = function (ev) { ev.preventDefault(); try { localStorage.removeItem('pvops'); } catch (x) {} CFG = null; setup(); };
-  Array.prototype.forEach.call(document.querySelectorAll('.card[data-i]'), function (c) { c.onclick = function () { open(S.queue[+c.getAttribute('data-i')]); }; });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-cancel]'), function (b) { b.onclick = function () { b.disabled = true; call('cancel', {id: b.getAttribute('data-cancel')}, function () { note('Cancelled. The message is back in the queue.'); load(true); }, function () { b.disabled = false; }); }; });
-}
-function open(r) {
-  CUR = {r: r, t: null}; $('back').style.display = ''; $('title').textContent = r.name;
-  $('main').innerHTML = '<p class="muted" style="padding:16px">Opening...</p>';
-  call('thread', {tids: [r.tid].concat(r.also.map(function (a) { return a.tid; }))}, function (t) { if (CUR && CUR.r === r) { CUR.t = t; detail(); } }, function () { list(); });
-}
-function threadText() {
-  var r = CUR.r, t = CUR.t, L = [r.channel.toUpperCase() + ' customer message. From: ' + r.name + '. Subject: ' + sub(r.subject), '', '--- Thread, oldest first ---'];
-  t.messages.forEach(function (m) { L.push(m.from + ' (' + when(m.at) + '):', m.body, ''); });
-  if (t.facts) L.push('--- What our systems know about the order ---', t.facts);
-  return L.join(NL);
-}
-function detail() {
-  var r = CUR.r, t = CUR.t, amazon = r.channel === 'amazon';
-  var due = r.firstAt + S.delayH * 3600000, h = '<div class="card"><div class="row"><span class="sub" style="margin:0">' + esc(sub(r.subject)) + '</span>' + left(r) + '</div></div>';
-  t.messages.forEach(function (m) { h += '<div class="msg' + (m.mine ? ' mine' : '') + '"><div class="h">' + esc(m.from) + ' · ' + esc(when(m.at)) + '</div><div class="b">' + esc(m.body) + '</div></div>'; });
-  h += '<div class="card"><div class="muted" style="margin-bottom:6px">What our systems know about the order</div><pre>' + esc(t.facts || 'Nothing on file yet: the laptop has not seen this message.') + '</pre></div>';
-  h += '<div class="card"><div class="btns" style="margin-top:0"><button id="copy" class="p">Copy thread</button></div><textarea id="copybox" readonly></textarea>' +
-       '<div class="muted" style="margin:12px 0 6px">Your reply</div><textarea id="reply" placeholder="Paste the reply here"></textarea><div class="btns">' +
-       (amazon && due > Date.now() + 60000 ? '<button id="later" class="p">Send ' + esc(when(due)) + '</button>' : '') +
-       '<button id="now"' + (amazon && due > Date.now() + 60000 ? '' : ' class="p"') + '>Send now</button><button id="skip" class="d">Skip</button></div></div><div style="height:30px"></div>';
-  $('main').innerHTML = h; window.scrollTo(0, 0);
-  $('copy').onclick = function () {
-    var text = threadText(), done = function () { note('Thread copied. Paste it into the CS chat, then paste the reply here.'); };
-    var manual = function () {
-      var b = $('copybox'); b.style.display = 'block'; b.value = text; b.focus(); b.select();
-      var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
-      if (ok) { b.style.display = 'none'; done(); } else note('Copy was blocked: the text is selected below, copy it by hand.', true);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, manual); else manual();
-  };
-  function send(mode) {
-    var body = $('reply').value.trim();
-    if (!body) { note('The reply is empty.', true); return; }
-    ['later', 'now', 'skip'].forEach(function (id) { if ($(id)) $(id).disabled = true; });
-    call('send', {msgId: r.msgId, tid: r.tid, body: body, mode: mode, firstAt: r.firstAt, also: r.also.map(function (a) { return a.tid; }), name: r.name, subject: r.subject},
-      function (x) { note(x.status === 'sent' ? 'Sent.' : 'Scheduled for ' + when(x.sendAt) + '. Google sends it; nothing has to stay on.'); CUR = null; load(); },
-      function () { ['later', 'now', 'skip'].forEach(function (id) { if ($(id)) $(id).disabled = false; }); });
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--paper);color:var(--ink);
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
   }
-  if ($('later')) $('later').onclick = function () { send('delay'); };
-  $('now').onclick = function () { send('now'); };
-  $('skip').onclick = function () { $('skip').disabled = true; call('skip', {tids: [r.tid].concat(r.also.map(function (a) { return a.tid; }))}, function () { note('Skipped.'); CUR = null; load(); }, function () { $('skip').disabled = false; }); };
-}
-$('back').onclick = function () { if (S) list(); };
-$('refresh').onclick = function () { CUR = null; load(); };
-$('tabM').onclick = function () { tab('M'); };
-$('tabO').onclick = function () { tab('O'); };
-if (CFG && CFG.url && CFG.k) load(); else setup();
-</script></body></html>
+  .display{font-family:"Bricolage Grotesque",sans-serif}
+  .mono{font-family:"IBM Plex Mono",monospace}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 24px}
+
+  /* header */
+  header{border-bottom:1px solid var(--rule)}
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+  .logo{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:22px;letter-spacing:-.02em;text-decoration:none;color:var(--ink)}
+  .logo b{color:var(--gold)}
+  .nav a.cta{font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);padding:8px 16px;border-radius:4px}
+  .nav a.cta:hover{background:var(--ink);color:var(--paper)}
+
+  /* hero */
+  .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center;padding:72px 0 80px}
+  .hero h1{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:clamp(34px,4.6vw,52px);line-height:1.08;letter-spacing:-.025em}
+  .hero h1 em{font-style:normal;color:var(--gold)}
+  .hero p.sub{margin:20px 0 8px;font-size:18px;color:#3d4147;max-width:46ch}
+  .price-line{font-family:"IBM Plex Mono",monospace;font-size:14px;font-weight:600;margin:18px 0 26px;color:var(--ink)}
+  .price-line span{color:var(--dim);font-weight:400}
+
+  form.capture{display:flex;gap:10px;max-width:440px}
+  form.capture input{
+    flex:1;padding:13px 14px;font-size:15px;border:1.5px solid var(--ink);
+    border-radius:4px;background:#fff;color:var(--ink);font-family:inherit;
+  }
+  form.capture input:focus{outline:2px solid var(--gold);outline-offset:1px}
+  form.capture button{
+    padding:13px 22px;font-size:15px;font-weight:700;border:none;border-radius:4px;
+    background:var(--ink);color:var(--paper);cursor:pointer;font-family:inherit;white-space:nowrap;
+  }
+  form.capture button:hover{background:#000}
+  .capture-note{font-size:13px;color:var(--dim);margin-top:10px}
+
+  /* signature: the scan table */
+  .scan-card{
+    border:1.5px solid var(--ink);border-radius:8px;background:#fff;
+    box-shadow:6px 6px 0 var(--gold-soft);overflow:hidden;
+  }
+  .scan-head{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:10px 14px;border-bottom:1.5px solid var(--ink);
+    font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;
+  }
+  .scan-head .file{color:var(--dim)}
+  .scan-head .status{color:var(--green)}
+  table.scan{width:100%;border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:12.5px}
+  table.scan th{
+    text-align:left;padding:8px 12px;border-bottom:1px solid var(--rule);
+    font-weight:600;font-size:11px;letter-spacing:.05em;color:var(--dim);text-transform:uppercase;
+  }
+  table.scan td{padding:9px 12px;border-bottom:1px solid var(--rule);white-space:nowrap}
+  table.scan tr:last-child td{border-bottom:none}
+  tr.hit{background:var(--gold-soft)}
+  tr.hit td:first-child{border-left:3px solid var(--gold)}
+  tr.miss td{color:var(--dim);text-decoration:line-through;text-decoration-color:#c8c5bc}
+  td.pos{color:var(--green);font-weight:600}
+  @media (prefers-reduced-motion:no-preference){
+    tr.hit{animation:land .5s ease-out backwards}
+    tr.hit:nth-child(2){animation-delay:.15s}
+    tr.hit:nth-child(4){animation-delay:.3s}
+    tr.hit:nth-child(6){animation-delay:.45s}
+    @keyframes land{from{background:#fff}to{background:var(--gold-soft)}}
+  }
+
+  /* sections */
+  section{padding:72px 0;border-top:1px solid var(--rule)}
+  .kicker{
+    font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin-bottom:14px;
+  }
+  h2{font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:clamp(26px,3.2vw,34px);letter-spacing:-.02em;margin-bottom:14px}
+  .lead{font-size:17px;color:#3d4147;max-width:62ch}
+
+  /* steps */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:44px}
+  .step{border-top:2px solid var(--ink);padding-top:18px}
+  .step .n{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;color:var(--gold)}
+  .step h3{font-family:"Bricolage Grotesque",sans-serif;font-size:19px;margin:8px 0 8px}
+  .step p{font-size:15px;color:#3d4147}
+
+  /* get / don't get */
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:40px}
+  .panel{border:1.5px solid var(--ink);border-radius:8px;padding:28px;background:#fff}
+  .panel.no{background:var(--paper);border-style:dashed;border-color:#b9b6ac}
+  .panel h3{font-family:"Bricolage Grotesque",sans-serif;font-size:18px;margin-bottom:14px}
+  .panel ul{list-style:none}
+  .panel li{padding:7px 0;font-size:15px;border-bottom:1px solid var(--rule)}
+  .panel li:last-child{border:none}
+  .panel .mono-tag{font-family:"IBM Plex Mono",monospace;font-size:13px}
+  .panel.no li{color:#5a5e63}
+  .panel.no li::before{content:"× ";color:var(--dim);font-weight:700}
+  .panel.yes li::before{content:"→ ";color:var(--gold);font-weight:700}
+
+  /* pricing */
+  .price-card{
+    max-width:520px;margin:44px auto 0;text-align:center;
+    border:2px solid var(--ink);border-radius:10px;background:#fff;
+    padding:44px 36px;box-shadow:8px 8px 0 var(--gold-soft);
+  }
+  .price-card .amount{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:56px;letter-spacing:-.03em}
+  .price-card .amount small{font-size:20px;font-weight:600;color:var(--dim)}
+  .price-card p{margin:12px 0 22px;color:#3d4147}
+  .price-card .mono{font-size:13px;color:var(--green);font-weight:600}
+
+  /* faq */
+  .faq{max-width:720px;margin-top:32px}
+  details{border-bottom:1px solid var(--rule);padding:18px 0}
+  summary{font-weight:600;font-size:16px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  summary::after{content:"+";font-family:"IBM Plex Mono",monospace;color:var(--gold);font-size:18px}
+  details[open] summary::after{content:"–"}
+  details p{margin-top:12px;font-size:15px;color:#3d4147;max-width:60ch}
+
+  /* footer */
+  footer{border-top:1px solid var(--rule);padding:36px 0 48px;font-size:13px;color:var(--dim)}
+  footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  footer a{color:var(--dim)}
+
+  :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+  @media (max-width:840px){
+    .hero{grid-template-columns:1fr;gap:44px;padding:52px 0 60px}
+    .steps,.split{grid-template-columns:1fr}
+    .scan-card{overflow-x:auto}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="/">List<b>Lode</b></a>
+    <a class="cta" href="#notify">Get launch access</a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Turn supplier price lists into <em>Amazon winners.</em></h1>
+      <p class="sub">Upload any wholesale price list — thousands of UPCs at a time. ListLode matches every product to Amazon, pulls live prices and real fees, and hands back a clean spreadsheet of the items worth selling.</p>
+      <p class="price-line">$19.99/mo · unlimited scans <span>— no tiers, no credits, no fluff</span></p>
+
+      <!-- TODO: replace YOUR_FORM_ID with your Formspree form ID (formspree.io, free tier) -->
+      <form class="capture" id="notify" action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+        <label for="email" style="position:absolute;left:-9999px">Email address</label>
+        <input id="email" type="email" name="email" placeholder="you@company.com" required>
+        <button type="submit">Notify me at launch</button>
+      </form>
+      <p class="capture-note">Launching 2026. No spam — one email when it's live.</p>
+    </div>
+
+    <div class="scan-card" role="img" aria-label="Example scan: a supplier list of six products, four filtered out, two identified as profitable">
+      <div class="scan-head">
+        <span class="file">supplier_list.xlsx · 6 of 41,209 rows</span>
+        <span class="status">● scan complete</span>
+      </div>
+      <table class="scan">
+        <thead>
+          <tr><th>UPC</th><th>Buy Box</th><th>Cost</th><th>Margin</th></tr>
+        </thead>
+        <tbody>
+          <tr class="miss"><td>0 43325 88104 1</td><td>—</td><td>$61.20</td><td>no listing</td></tr>
+          <tr class="hit"><td>8 40779 16384 7</td><td>$337.89</td><td>$97.39</td><td class="pos">+56.2%</td></tr>
+          <tr class="miss"><td>0 51115 64740 6</td><td>$102.99</td><td>$102.99</td><td>−15.0%</td></tr>
+          <tr class="hit"><td>6 38060 53592 9</td><td>$316.99</td><td>$178.10</td><td class="pos">+28.8%</td></tr>
+          <tr class="miss"><td>0 21200 44581 1</td><td>$569.99</td><td>$541.00</td><td>−10.1%</td></tr>
+          <tr class="hit"><td>7 66623 42731 5</td><td>$189.00</td><td>$118.75</td><td class="pos">+22.2%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <p class="kicker">How it works</p>
+      <h2>Three steps. No babysitting.</h2>
+      <div class="steps">
+        <div class="step">
+          <span class="n mono">STEP 1</span>
+          <h3>Upload your list</h3>
+          <p>Excel, CSV, or text — straight from your supplier. Messy UPCs, EANs, case-pack GTINs, leading zeros? Cleaned automatically, with a report of exactly what we fixed.</p>
+        </div>
+        <div class="step">
+          <span class="n mono">STEP 2</span>
+          <h3>We scan it against Amazon</h3>
+          <p>Every UPC matched to its Amazon listing and enriched with live Buy Box pricing, offer counts, sales rank, and the actual referral fee — not an estimate.</p>
+        </div>
+        <div class="step">
+          <span class="n mono">STEP 3</span>
+          <h3>Download your winners</h3>
+          <p>A filtered spreadsheet of every product that clears your margin target, sorted by sales rank. You set the cost floor, margin floor, and rank ceiling.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="data">
+    <div class="wrap">
+      <p class="kicker">The data</p>
+      <h2>Everything that drives a buying decision. Nothing that doesn't.</h2>
+      <div class="split">
+        <div class="panel yes">
+          <h3>Every scanned product includes</h3>
+          <ul class="mono-tag">
+            <li>ASIN, title, brand, UPC</li>
+            <li>Your cost &amp; live Buy Box price</li>
+            <li>FBA / FBM offer counts</li>
+            <li>Current sales rank (BSR)</li>
+            <li>Real referral fee from Amazon</li>
+            <li>Net profit &amp; margin</li>
+          </ul>
+        </div>
+        <div class="panel no">
+          <h3>What we don't sell you</h3>
+          <ul class="mono-tag">
+            <li>Made-up "units per month" estimates</li>
+            <li>Credit packs and scan limits</li>
+            <li>A "Pro" tier holding useful columns hostage</li>
+            <li>Your data, aggregated and resold</li>
+          </ul>
+        </div>
+      </div>
+      <p class="lead" style="margin-top:28px">Every tool in this space converts sales rank into a "units per month" guess — sellers who compare those guesses against their own real numbers know they can be off by 4–10×. We show you the actual rank and let you judge. <strong>Honest data beats confident fiction.</strong></p>
+      <p class="lead" style="margin-top:14px"><strong>Your lists stay yours.</strong> Uploads are encrypted, raw files are deleted after processing, and your data is never aggregated, analyzed, or shared. Your supplier list is your edge — we just scan it.</p>
+    </div>
+  </section>
+
+  <section id="who">
+    <div class="wrap">
+      <p class="kicker">Who it's for</p>
+      <h2>Built for sellers who work from price lists.</h2>
+      <p class="lead">Wholesale, dropship, and online-arbitrage sellers on Amazon US. You'll need an Amazon Professional seller account — ListLode connects to it in two clicks through Amazon's official authorization (we never see your password), and every scan runs through Amazon's own Selling Partner API on your account's access. Nothing scraped, nothing stale.</p>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="wrap">
+      <p class="kicker">Pricing</p>
+      <h2 style="text-align:center">One tier. Everything included.</h2>
+      <div class="price-card">
+        <div class="amount">$19.99<small>/mo</small></div>
+        <p>Unlimited scans. Unlimited list size. Every feature.<br>Cancel anytime.</p>
+        <p class="mono">NO CREDIT PACKS · NO CAPS · NO UPSELLS</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <p class="kicker">FAQ</p>
+      <h2>Fair questions.</h2>
+      <div class="faq">
+        <details>
+          <summary>How big can my lists be?</summary>
+          <p>No limit. A 250,000-row list is fine — big scans run in the background and we email you when your results are ready.</p>
+        </details>
+        <details>
+          <summary>Where does the data come from?</summary>
+          <p>Directly from Amazon's Selling Partner API through your own authorized seller account — the same data Amazon shows sellers, in real time.</p>
+        </details>
+        <details>
+          <summary>Why is this so much cheaper than the tools I've tried?</summary>
+          <p>Because scans run through your own Amazon seller authorization, our costs don't grow with your usage — so we don't need tiers, credits, or caps. And because we skip the fluff features that don't change a buying decision.</p>
+        </details>
+        <details>
+          <summary>Do you support marketplaces outside Amazon US?</summary>
+          <p>Not at launch. US first, done properly.</p>
+        </details>
+        <details>
+          <summary>What happens to my uploaded lists?</summary>
+          <p>Processed, then the raw file is deleted. Results stay in your account until you delete them. We never share or aggregate customer data.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 ListLode · <a href="mailto:support@listlode.com">support@listlode.com</a></span>
+    <span>ListLode is an independent tool and is not affiliated with or endorsed by Amazon. Amazon and Selling Partner API are trademarks of Amazon.com, Inc.</span>
+  </div>
+</footer>
+
+</body>
+</html>
